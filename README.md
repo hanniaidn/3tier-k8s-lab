@@ -1,14 +1,14 @@
 # 3-Tier Architecture: EKS + Kubernetes Practice
-***Based on the diagram by:** Emmanuel Romero  
 
 ## Architecture Overview
+Based on the diagram by: Emmanuel Romero  
 
 This practice deploys a 3-tier application on AWS using:
 - Web Tier (Frontend): Next.js app running in Kubernetes pods (EKS)
 - App Tier (Backend): NestJS app running in Kubernetes pods (EKS)
 - Data Tier (Database): Amazon RDS (PostgreSQL) with Primary + Standby
 
-The infrastructure lives inside a VPC spread across 2 AZs for high availability.
+The infrastructure lives inside a VPC spread across 2 AZs for high availability
 
 
 ## Project Structure
