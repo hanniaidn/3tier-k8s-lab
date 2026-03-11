@@ -1,0 +1,111 @@
+#  The file defines 2 K8s resources separated by ---
+#  Deployment --> tells K8s HOW to run the backend pods
+#  HorizontalPodAutoscaler (HPA) --> tells K8s WHEN to scale pods
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-deployment
+  namespace: default
+  labels:
+    app: backend
+    tier: app       #app tier (backend) as in the diagram
+spec:
+  replicas: 2       #start with 2 pods (thanks to K8s scheduler 1 for each AZ)
+
+  selector: #tells which pods belong to it, by matching their labels
+    matchLabels:
+      app: backend
+
+  template: #pod template --> every pod created by this Deployment will be like this
+    metadata:
+      labels:
+        app: backend
+        tier: app
+    spec:
+      containers:
+        - name: backend
+          image: 897197173866.dkr.ecr.us-east-1.amazonaws.com/backend-repo:latest
+
+          ports:
+            - containerPort: 3000   # NestJS default port
+
+          env: #reference to the k8s secret
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: host
+            - name: DB_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: port
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: name
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: password
+            - name: NODE_ENV
+              value: "production"
+
+          resources: #need it for HPA to work
+            requests:
+              cpu: "250m"       #250 millicores = 0.25 CPU
+              memory: "256Mi"   #256MB RAM
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+          livenessProbe: #k8s restarts the pod if it fails
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 30   #give NestJS time to start
+            periodSeconds: 10
+
+          readinessProbe: #checks if the app is ready to handle requests
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+
+          imagePullPolicy: Always #pulls the latest image from ECR each time a pod starts
+
+---
+
+# HorizontalPodAutoscaler for Backend
+# How it works: HPA watches the pod metrics (CPU, memory) every 15 seconds
+# if average CPU across all pods > 70% --> adds more pods (up to maxReplicas)
+# if average CPU drops < 70% --> removes pods (down to minReplicas)
+# Notita: this allows automatic scaling without manual intervention!!
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend-hpa
+  namespace: default
+spec:
+  scaleTargetRef: #HPA targets the backend deployment defined above
+    apiVersion: apps/v1
+    kind: Deployment
+    name: backend-deployment
+  minReplicas: 2 #never go below 2 pods (high availability, 1 per AZ)
+  maxReplicas: 6 #never go above 6 pods (cost control for practice)
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70  #scale up when pods average >70% CPU

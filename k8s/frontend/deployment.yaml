@@ -1,0 +1,127 @@
+# Web Tier (frontend) --> Next.js application
+# This mirrors the backend deployment structure but for the frontend
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-deployment
+  namespace: default
+  labels:
+    app: frontend
+    tier: web  #"Web Tier (frontend)" as labeled in diagram    
+spec:
+  replicas: 2  #2 pods (multiAZ)     
+
+  selector:
+    matchLabels:
+      app: frontend
+
+  template:
+    metadata:
+      labels:
+        app: frontend
+        tier: web
+    spec:
+      containers:
+        - name: frontend
+          image: 897197173866.dkr.ecr.us-east-1.amazonaws.com/frontend-repo:latest
+
+          ports:
+            - containerPort: 3000   # Next.js default port
+
+          env: ##frontend needs to know where to reach the backend API
+            - name: NEXT_PUBLIC_API_URL
+              value: "http://backend-service.default.svc.cluster.local"
+            - name: NODE_ENV
+              value: "production"
+
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+
+          imagePullPolicy: Always
+
+---
+# HPA for Frontend
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: frontend-hpa
+  namespace: default
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: frontend-deployment
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+
+---
+# Ingress --> what creates the ALB from diagram
+# Why? --> the diagram shows an ALB in front of cluster with an "ALB DNS Endpoint" that end users connect to
+# in K8s an Ingress resource is an HTTP routing rule
+# The AWS Load Balancer Controller reads these rules and automatically
+# creates/configures an AWS ALB based on them
+# "EKS-managed: Defined by K8s ingress, SG generated automatically"
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: three-tier-ingress
+  namespace: default
+  annotations: #tells AWS LB Controller to create an internet-facing ALB 
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+
+    #ALB sits in the PUBLIC subnets (kubernetes.io/role/elb tag)
+    alb.ingress.kubernetes.io/target-type: ip
+
+    #using the ALB SG created in Terraform
+    # Notita: the controller auto creates an SG, which matches the diagram note:
+    #"EKS-managed: SG generated automatically"
+
+    #health check paths for ALB target groups
+    alb.ingress.kubernetes.io/healthcheck-path: /
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
+
+spec:
+  rules: #route ALL traffic to the frontend service
+    - http:
+        paths: #/api/* goes to the backend service
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend-service
+                port:
+                  number: 80
+          - path: / #everything else goes to the frontend
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend-service
+                port:
+                  number: 80

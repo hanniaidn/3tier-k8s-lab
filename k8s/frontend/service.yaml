@@ -1,0 +1,21 @@
+# ClusterIP service for the frontend pods
+# The Ingress (ALB) routes traffic to this service,which then forwards it to the real frontend pods
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: default
+  labels:
+    app: frontend
+spec:
+  type: ClusterIP
+
+  selector:
+    app: frontend   #matches the label the frontend pods
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80          #ALB/Ingress talks to this service on port 80
+      targetPort: 3000  #Next.js listens on 3000 inside the container
