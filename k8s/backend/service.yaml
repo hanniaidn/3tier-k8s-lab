@@ -1,28 +1,14 @@
-# ============================================================
-# backend/service.yaml
-# ============================================================
-
 # WHY DO WE NEED A SERVICE?
 # In Kubernetes, pods are temporary (ephemeral). They get created and destroyed
 # constantly by the Deployment controller. Each pod gets a new IP address every time.
-#
 # A Service gives pods a STABLE IP and DNS name that doesn't change,
 # even as pods come and go.
-#
-# The diagram shows: Frontend pods → kube-proxy → "Via ClusterIP Service" → Backend pods
-# This ClusterIP service is THAT resource.
-
 # WHY ClusterIP specifically?
 # There are multiple Service types in K8s:
-# - ClusterIP: only accessible INSIDE the cluster (what we want here)
+# - ClusterIP: only accessible INSIDE the cluster (what we need here)
 # - NodePort: accessible from outside via a port on each node
 # - LoadBalancer: creates an external cloud load balancer
-#
-# The backend should NOT be directly accessible from the internet.
-# Only the frontend (or the ALB Ingress) should reach it.
-# So ClusterIP is correct — it gives an internal-only stable endpoint.
-#
-# The diagram notes: "ClusterIP service required as a pod group reference"
+
 
 apiVersion: v1
 kind: Service
@@ -32,7 +18,7 @@ metadata:
   labels:
     app: backend
 spec:
-  type: ClusterIP   # Internal only — not exposed outside the cluster
+  type: ClusterIP   # Internal only --> not exposed outside the cluster
 
   # selector tells this Service which pods to route traffic to
   # It uses the pod labels we defined in the Deployment template
