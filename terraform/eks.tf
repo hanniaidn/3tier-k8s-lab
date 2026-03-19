@@ -54,6 +54,26 @@ resource "aws_iam_role_policy_attachment" "ecr_read_policy" {
   #lets nodes pull images from ECR --> from the diagram the nodes are connecting to ECR
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
 }
+# IAM Policy for AWS Load Balancer Controller
+# Why? --> AWS Load Balancer Controller runs inside EKS pods and needs to
+# call AWS APIs to create/manage ALBs, the node role it runs
+# under needs explicit permission
+data "http" "alb_controller_policy" { #AWS official policy 
+  url = "https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v2.7.1/docs/install/iam_policy.json"
+}
+
+resource "aws_iam_policy" "alb_controller" {
+  name        = "${var.project_tag}-alb-controller-policy"
+  description = "IAM policy for AWS Load Balancer Controller"
+  policy      = data.http.alb_controller_policy.response_body
+}
+
+# ALB controller policy attached to the node role
+# aka --> what actually grants the nodes permission to manage ALBs
+resource "aws_iam_role_policy_attachment" "alb_controller_policy" {
+  role       = aws_iam_role.eks_node_role.name
+  policy_arn = aws_iam_policy.alb_controller.arn
+}
 
 # EKS CLUSTER
 resource "aws_eks_cluster" "main" {

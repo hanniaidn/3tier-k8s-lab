@@ -31,41 +31,21 @@ spec:
             - containerPort: 3000   # NestJS default port
 
           env: #reference to the k8s secret
-            - name: DB_HOST
+            - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
                   name: db-secret
-                  key: host
-            - name: DB_PORT
-              valueFrom:
-                secretKeyRef:
-                  name: db-secret
-                  key: port
-            - name: DB_NAME
-              valueFrom:
-                secretKeyRef:
-                  name: db-secret
-                  key: name
-            - name: DB_USER
-              valueFrom:
-                secretKeyRef:
-                  name: db-secret
-                  key: username
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: db-secret
-                  key: password
+                  key: DATABASE_URL
             - name: NODE_ENV
               value: "production"
 
           resources: #need it for HPA to work
             requests:
-              cpu: "250m"       #250 millicores = 0.25 CPU
-              memory: "256Mi"   #256MB RAM
+              cpu: "100m"       
+              memory: "128Mi"   
             limits:
-              cpu: "500m"
-              memory: "512Mi"
+              cpu: "300m"
+              memory: "256Mi"
 
           livenessProbe: #k8s restarts the pod if it fails
             httpGet:
@@ -109,3 +89,5 @@ spec:
         target:
           type: Utilization
           averageUtilization: 70  #scale up when pods average >70% CPU
+
+

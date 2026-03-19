@@ -8,7 +8,10 @@
 # - ClusterIP: only accessible INSIDE the cluster (what we need here)
 # - NodePort: accessible from outside via a port on each node
 # - LoadBalancer: creates an external cloud load balancer
+<<<<<<< HEAD
 
+=======
+>>>>>>> 19e7291 (Chnages made to k8s files)
 
 apiVersion: v1
 kind: Service
@@ -18,7 +21,11 @@ metadata:
   labels:
     app: backend
 spec:
+<<<<<<< HEAD
   type: ClusterIP   # Internal only --> not exposed outside the cluster
+=======
+  type: ClusterIP   # Internal only —> not exposed outside the cluster
+>>>>>>> 19e7291 (Chnages made to k8s files)
 
   # selector tells this Service which pods to route traffic to
   # It uses the pod labels we defined in the Deployment template

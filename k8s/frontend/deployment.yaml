@@ -36,11 +36,11 @@ spec:
 
           resources:
             requests:
-              cpu: "250m"
-              memory: "256Mi"
+              cpu: "100m"
+              memory: "128Mi"
             limits:
-              cpu: "500m"
-              memory: "512Mi"
+              cpu: "300m"
+              memory: "256Mi"
 
           livenessProbe:
             httpGet:
@@ -70,8 +70,10 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: frontend-deployment
+
   minReplicas: 2
   maxReplicas: 6
+
   metrics:
     - type: Resource
       resource:
@@ -93,7 +95,7 @@ metadata:
   name: three-tier-ingress
   namespace: default
   annotations: #tells AWS LB Controller to create an internet-facing ALB 
-    kubernetes.io/ingress.class: alb
+    kubernetes.io/spec.ingressClassName: alb
     alb.ingress.kubernetes.io/scheme: internet-facing
 
     #ALB sits in the PUBLIC subnets (kubernetes.io/role/elb tag)

@@ -7,6 +7,12 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"   #constraint 
     }
+   
+    http = {  #lets Terraform fetch files from URLs
+    # used to download the official ALB controller IAM policy from AWS's GitHub
+      source  = "hashicorp/http"
+      version = "~> 3.0"
+    }
   }
 }
 

@@ -30,7 +30,7 @@ The infrastructure lives inside a VPC spread across 2 AZs for high availability
 │   ├── backend/
 │   │   ├── deployment.yaml   # Deployment + HPA for backend pods
 │   │   └── service.yaml      # ClusterIP service for backend
-│   └── database/
+│   └── db/
 │       └── secret.yaml       # K8s Secret for DB credentials
 └── README.md
 ```
